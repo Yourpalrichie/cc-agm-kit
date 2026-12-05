@@ -14,6 +14,7 @@ import { groupRoll, rollChoices } from "./party/roll.mjs";
 import { deployParty, recallParty, onRenderTokenHUD } from "./party/deploy.mjs";
 import { restParty, restPartyDialog } from "./party/rest.mjs";
 import { registerSceneDefaultSettings, onPreCreateScene } from "./scene-defaults.mjs";
+import { ENCOUNTER_RENDER_HOOKS, onRenderEncounterSheet, sendEncounterLootToStash } from "./mej-encounter-loot.mjs";
 
 Hooks.once("init", () => {
   CONFIG.RegionBehavior.dataModels[HAUNT_TYPE] = HauntBehaviorType;
@@ -75,7 +76,7 @@ Hooks.once("init", () => {
     openEncounterSpawner: () => EncounterSpawnerApp.open(),
     spawnEncounter,
     openLootDivider: () => LootDividerApp.open(),
-    loot: { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit },
+    loot: { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit, sendEncounterLootToStash },
     sanity: { SanityTrackerApp, syncBuffs, stats, getData },
     openSnapshotImport, snapshots: { importSnapshot, listSnapshots },
     party: { PARTY_TYPE, allParties, groupRoll, rollChoices, deployParty, recallParty, restParty, restPartyDialog }
@@ -190,6 +191,9 @@ Hooks.on("renderChatMessageHTML", onRenderChatMessageHTML);
 
 /* Scene defaults for new scenes */
 Hooks.on("preCreateScene", onPreCreateScene);
+
+/* Monk's Enhanced Journal encounters: Send to Party Stash (does nothing unless an MEJ encounter page renders). */
+for ( const hook of ENCOUNTER_RENDER_HOOKS ) Hooks.on(hook, onRenderEncounterSheet);
 
 /* Party actor */
 Hooks.on("preCreateActor", onPreCreateActor);
