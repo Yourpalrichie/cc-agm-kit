@@ -12,13 +12,12 @@
       <span class="apr-note">roll failed</span>
       {{else}}
       <span class="apr-tags">
-        {{#if nat20}}<span class="apr-nat20" data-tooltip="Natural 20">20</span>{{/if}}
-        {{#if nat1}}<span class="apr-nat1" data-tooltip="Natural 1">1</span>{{/if}}
         {{#if high}}<i class="fa-solid fa-arrow-up" data-tooltip="Highest"></i>{{/if}}
         {{#if low}}<i class="fa-solid fa-arrow-down" data-tooltip="Lowest"></i>{{/if}}
       </span>
-      <span class="apr-total" data-tooltip="{{formula}}">{{total}}</span>
-      {{#if @root.dc}}<span class="apr-pass {{#if pass}}yes{{else}}no{{/if}}">{{#if pass}}pass{{else}}fail{{/if}}</span>{{/if}}
+      {{#if nat}}<span class="apr-die{{#if nat20}} nat20{{/if}}{{#if nat1}} nat1{{/if}}" data-tooltip="{{#if nat20}}Natural 20{{else if nat1}}Natural 1{{else}}Natural d20{{/if}}"><i class="fa-solid fa-dice-d20"></i> {{nat}}</span>{{/if}}
+      <span class="apr-total{{#if pass}} pass{{/if}}{{#if fail}} fail{{/if}}" data-tooltip="{{formula}}">{{total}}</span>
+      {{#if @root.dc}}<span class="apr-pass {{#if pass}}yes{{else}}no{{/if}}"{{#if auto}} data-tooltip="Natural {{nat}} on a save"{{/if}}>{{#if pass}}pass{{else}}fail{{/if}}{{#if auto}}*{{/if}}</span>{{/if}}
       {{/if}}
     </li>
     {{/each}}

@@ -83,7 +83,14 @@ export async function groupRoll(party, key, { dc = null, memberIds } = {}) {
       row.nat20 = row.nat === 20;
       row.nat1 = row.nat === 1;
       row.formula = roll.formula;
-      if ( dc !== null ) row.pass = roll.total >= dc;
+      if ( dc !== null ) {
+        row.pass = roll.total >= dc;
+        // PF1: a natural 20 on a saving throw always succeeds and a natural 1 always fails.
+        // Skill and ability checks have no automatic result.
+        if ( kind === "save" && row.nat20 ) { row.pass = true; row.auto = true; }
+        else if ( kind === "save" && row.nat1 ) { row.pass = false; row.auto = true; }
+        row.fail = !row.pass;
+      }
       rolls.push(roll);
     } catch(err) {
       console.error(`${MODULE_ID} | group roll failed for ${actor.name}`, err);

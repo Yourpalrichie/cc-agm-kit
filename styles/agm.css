@@ -237,11 +237,12 @@
 .agm-party-roll .apr-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agm-party-roll .apr-note{opacity:.65;font-style:italic;font-size:.9em}
 .agm-party-roll .apr-total{font-weight:bold;font-size:1.15em;min-width:2em;text-align:right;cursor:help}
-.agm-party-roll li.high .apr-total{color:#2a8a3a}
-.agm-party-roll li.low .apr-total{color:#b03a2e}
+.agm-party-roll .apr-total.pass{color:#2a8a3a}
+.agm-party-roll .apr-total.fail{color:#b03a2e}
+.agm-party-roll .apr-die{font-size:.85em;min-width:2.6em;text-align:center;padding:0 4px;border:2px solid transparent;border-radius:8px;opacity:.8;white-space:nowrap}
+.agm-party-roll .apr-die.nat20{border-color:#d4a017;color:#b8860b;font-weight:bold;opacity:1}
+.agm-party-roll .apr-die.nat1{border-color:#7a1f1f;color:#7a1f1f;font-weight:bold;opacity:1}
 .agm-party-roll .apr-tags{display:flex;gap:3px;align-items:center;font-size:.8em;opacity:.85}
-.agm-party-roll .apr-nat20,.agm-party-roll .apr-nat1{padding:0 4px;border-radius:8px;color:#fff;font-weight:bold}
-.agm-party-roll .apr-nat20{background:#2a8a3a}.agm-party-roll .apr-nat1{background:#b03a2e}
 .agm-party-roll .apr-pass{font-size:.8em;padding:0 5px;border-radius:8px;color:#fff;min-width:3em;text-align:center}
 .agm-party-roll .apr-pass.yes{background:#3a7d44}.agm-party-roll .apr-pass.no{background:#8a3a3a}
 .agm-party .ap-head .ap-rest{width:auto;flex:none;align-self:flex-start;white-space:nowrap}
