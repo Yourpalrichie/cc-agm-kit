@@ -25,8 +25,11 @@ publishes `v<version>` on a push to `main` only if that version has no release y
 
 - Commit with the repo-local identity (check `git config user.email` is the
   `users.noreply.github.com` address first). Never commit with the global git identity.
-- Richie runs pushes himself; give him the commands, each in its own block:
-  `gh auth switch --user Yourpalrichie`, then `git push`, then `gh auth switch --user Yourpalrichie27`.
+- Push as Richie's personal GitHub account `Yourpalrichie`. It stays the active `gh` account on his
+  Mac: before pushing, check `gh auth status` shows it active (if not, `gh auth switch --user
+  Yourpalrichie` and leave it). Don't switch to the work account `Yourpalrichie27` unless Richie asks.
+- Pushes run on Richie's Mac: he runs `git push` himself, or a Claude session there (Remote Control)
+  pushes when he asks it to.
 - After a release push, check the run with `gh run list --workflow release.yml --limit 1`
   and `gh release view v<version>`.
 
