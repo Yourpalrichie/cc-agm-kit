@@ -13,6 +13,7 @@ import { PartySheet, refreshPartySheets } from "./party/sheet.mjs";
 import { groupRoll, rollChoices } from "./party/roll.mjs";
 import { deployParty, recallParty, onRenderTokenHUD } from "./party/deploy.mjs";
 import { restParty, restPartyDialog } from "./party/rest.mjs";
+import { registerSceneDefaultSettings, onPreCreateScene } from "./scene-defaults.mjs";
 
 Hooks.once("init", () => {
   CONFIG.RegionBehavior.dataModels[HAUNT_TYPE] = HauntBehaviorType;
@@ -56,6 +57,8 @@ Hooks.once("init", () => {
     default: 4,
     onChange: () => LootDividerApp.instance.rendered && LootDividerApp.instance.render()
   });
+
+  registerSceneDefaultSettings();
 
   game.keybindings.register(MODULE_ID, "quickHP", {
     name: "Open Quick HP & Conditions",
@@ -184,6 +187,9 @@ Hooks.on("getSceneControlButtons", controls => {
 });
 
 Hooks.on("renderChatMessageHTML", onRenderChatMessageHTML);
+
+/* Scene defaults for new scenes */
+Hooks.on("preCreateScene", onPreCreateScene);
 
 /* Party actor */
 Hooks.on("preCreateActor", onPreCreateActor);

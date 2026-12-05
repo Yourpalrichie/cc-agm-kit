@@ -5,6 +5,14 @@
       "enabled": {
         "name": "Hauntomatic enabled",
         "hint": "When off, no haunt behaviors trigger. Also toggled from the Carrion Crown scene controls."
+      },
+      "sceneDefaults": {
+        "name": "New scenes: apply defaults",
+        "hint": "Scenes you create from scratch get the defaults below. Imported or duplicated scenes keep their own settings."
+      },
+      "sceneGridAlpha": {
+        "name": "New scenes: grid opacity",
+        "hint": "Grid line opacity for new scenes, from 0 (hidden) to 1 (fully visible). Foundry's own default is 0.2."
       }
     },
     "Controls": {
