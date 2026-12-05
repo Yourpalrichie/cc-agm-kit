@@ -254,3 +254,36 @@
 .agm-party-rest h4{margin:6px 0 2px;border-bottom:1px solid rgba(127,127,127,.4)}
 .agm-party-rest label.checkbox{display:flex;align-items:center;gap:6px}
 .agm-party-rest small,.agm-party-rest .hint{opacity:.7}
+
+/* Party Stash sheet */
+.agm-stash .window-content{padding:10px}
+.agm-stash .as-root{display:flex;flex-direction:column;gap:8px;height:100%;font-size:14px}
+.agm-stash .as-head{display:flex;gap:12px;align-items:center}
+.agm-stash .as-head>img{width:56px;height:56px;object-fit:contain;border:none;flex:none}
+.agm-stash .as-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.agm-stash .as-title h1{margin:0;font-size:1.6em;border:none;line-height:1.1}
+.agm-stash .as-coins{display:flex;gap:6px}
+.agm-stash .as-coin{display:flex;align-items:center;gap:3px;flex:1}
+.agm-stash .as-coin input{width:100%;min-width:0;height:28px;text-align:right;font-size:1.05em;font-variant-numeric:tabular-nums}
+.agm-stash .as-coin span{font-weight:bold;font-size:.85em;text-transform:uppercase;opacity:.75}
+.agm-stash .as-gp span{color:#b8860b;opacity:1}
+.agm-stash .as-coins-text{font-size:1.15em;font-weight:bold}
+.agm-stash .as-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(127,127,127,.35);opacity:.9}
+.agm-stash .as-bar button{flex:none;width:auto;margin:0;line-height:26px;padding:0 10px}
+.agm-stash .as-items{list-style:none;margin:0;padding:0;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.agm-stash .as-item{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:6px;background:rgba(127,127,127,.08);cursor:grab}
+.agm-stash .as-item:hover{background:rgba(127,127,127,.16)}
+.agm-stash .as-item>img{width:34px;height:34px;object-fit:contain;border:none;flex:none;cursor:pointer}
+.agm-stash .as-main{flex:1;min-width:0}
+.agm-stash .as-name{font-weight:bold;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agm-stash .as-sub{font-size:.8em;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agm-stash .as-sub:empty{display:none}
+.agm-stash .as-qty{flex:none;min-width:2em;text-align:right;opacity:.8}
+.agm-stash .as-sell{flex:none;min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums}
+.agm-stash .as-ctl{flex:none;opacity:.55}
+.agm-stash .as-ctl:hover{opacity:1}
+.agm-stash .as-item.given{opacity:.5}
+.agm-stash .as-item.given .as-name{text-decoration:line-through}
+.agm-stash .as-empty{opacity:.65;font-style:italic;padding:12px 4px}
+.agm-stash .as-given-toggle{text-align:center;font-size:.85em;padding:4px;opacity:.8}
+.agm-stash .as-hint{margin:0;font-size:.8em;opacity:.65}

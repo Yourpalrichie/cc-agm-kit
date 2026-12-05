@@ -14,6 +14,7 @@ import { groupRoll, rollChoices } from "./party/roll.mjs";
 import { deployParty, recallParty, onRenderTokenHUD } from "./party/deploy.mjs";
 import { restParty, restPartyDialog } from "./party/rest.mjs";
 import { registerSceneDefaultSettings, onPreCreateScene } from "./scene-defaults.mjs";
+import { registerStashSheet, migrateStashSheet } from "./stash-sheet.mjs";
 import { ENCOUNTER_RENDER_HOOKS, onRenderEncounterSheet, sendEncounterLootToStash } from "./mej-encounter-loot.mjs";
 
 Hooks.once("init", () => {
@@ -60,6 +61,7 @@ Hooks.once("init", () => {
   });
 
   registerSceneDefaultSettings();
+  registerStashSheet();
 
   game.keybindings.register(MODULE_ID, "quickHP", {
     name: "Open Quick HP & Conditions",
@@ -194,6 +196,9 @@ Hooks.on("preCreateScene", onPreCreateScene);
 
 /* Monk's Enhanced Journal encounters: Send to Party Stash (does nothing unless an MEJ encounter page renders). */
 for ( const hook of ENCOUNTER_RENDER_HOOKS ) Hooks.on(hook, onRenderEncounterSheet);
+
+/* Party Stash: switch an existing stash to the simple sheet once. */
+Hooks.once("ready", () => migrateStashSheet(getStash()).catch((err) => console.error(`${MODULE_ID} | stash sheet switch failed`, err)));
 
 /* Party actor */
 Hooks.on("preCreateActor", onPreCreateActor);

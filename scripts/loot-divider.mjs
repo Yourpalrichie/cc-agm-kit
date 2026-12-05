@@ -7,6 +7,8 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 
 const DENOMS = ["pp", "gp", "sp", "cp"];
 const STASH_NAME = "Party Stash";
+/** Our simple stash sheet (scripts/stash-sheet.mjs). PF1's loot sheet stays one click away from it. */
+export const STASH_SHEET = `${MODULE_ID}.StashSheet`;
 
 /* ---------------------------------------- */
 /*  Stash and sweep logic                   */
@@ -18,7 +20,7 @@ export function getStash() {
 }
 
 /**
- * Find or create the Party Stash: a PF1 NPC actor using PF1's Loot sheet (PF1 11.11 has no separate loot actor type).
+ * Find or create the Party Stash: a PF1 NPC actor shown with our stash sheet (PF1 11.11 has no separate loot actor type).
  * @returns {Promise<Actor>}
  */
 export async function ensureStash() {
@@ -31,7 +33,7 @@ export async function ensureStash() {
     img: "icons/svg/chest.svg",
     prototypeToken: { name: STASH_NAME, actorLink: true },
     flags: {
-      core: { sheetClass: "pf1.ActorSheetPFNPCLoot" },
+      core: { sheetClass: STASH_SHEET },
       pf1: { sellMultiplier: 0.5 },
       [MODULE_ID]: { partyStash: true }
     }
@@ -41,16 +43,16 @@ export async function ensureStash() {
 }
 
 /** Coins on an actor, both weighted and weightless purses, as {pp, gp, sp, cp}. */
-function purse(actor, key = "currency") {
+export function purse(actor, key = "currency") {
   const c = actor.system[key] ?? {};
   return Object.fromEntries(DENOMS.map((d) => [d, Math.max(0, Math.floor(Number(c[d]) || 0))]));
 }
 
-function addCoins(a, b) {
+export function addCoins(a, b) {
   return Object.fromEntries(DENOMS.map((d) => [d, (a[d] || 0) + (b[d] || 0)]));
 }
 
-function coinsInCopper(c) {
+export function coinsInCopper(c) {
   const rate = pf1.config.currency.rate;
   return DENOMS.reduce((n, d) => n + ((c[d] || 0) * (rate[d] ?? 1)), 0);
 }
@@ -64,15 +66,15 @@ export function coinText(c) {
  * Unidentified to players: not identified and given an unidentified name. PF1 shows players the real name when the
  * unidentified name is blank, and API-created items default to identified: false, so the name is what counts.
  */
-function isUnidentified(item) {
+export function isUnidentified(item) {
   return item.system.identified === false && !!item.system.unidentified?.name;
 }
 
-function playerName(item) {
+export function playerName(item) {
   return isUnidentified(item) ? item.system.unidentified.name : item.name;
 }
 
-function physicalItems(actor) {
+export function physicalItems(actor) {
   return actor.items.filter((i) => i.isPhysical && (i.system.quantity ?? 1) > 0);
 }
 

@@ -1,0 +1,58 @@
+<div class="as-root">
+  <header class="as-head">
+    <img src="{{stash.img}}" alt="">
+    <div class="as-title">
+      <h1>{{stash.name}}</h1>
+      {{#if isGM}}
+      <div class="as-coins">
+        {{#each coins}}
+        <label class="as-coin as-{{key}}"><input type="number" name="system.currency.{{key}}" value="{{value}}" min="0"><span>{{key}}</span></label>
+        {{/each}}
+      </div>
+      {{else}}
+      <div class="as-coins-text"><i class="fa-solid fa-coins"></i> {{coinText}}</div>
+      {{/if}}
+    </div>
+  </header>
+
+  <div class="as-bar">
+    <span>{{items.length}} item{{#unless (eq items.length 1)}}s{{/unless}} · worth {{sellTotal}} gp if sold</span>
+    {{#if isGM}}<button type="button" data-action="openDivider" data-tooltip="Split the coins and post shares to chat"><i class="fa-solid fa-scale-balanced"></i> Split</button>{{/if}}
+  </div>
+
+  <ol class="as-items">
+    {{#each items}}
+    <li class="as-item" data-item-id="{{id}}">
+      <img src="{{img}}" alt="" data-action="openItem">
+      <div class="as-main">
+        <div class="as-name">{{name}}</div>
+        <div class="as-sub">{{#if unidName}}Players see: {{unidName}}{{#if from}} · {{/if}}{{/if}}{{#if from}}from {{from}}{{/if}}</div>
+      </div>
+      <span class="as-qty">{{#if (gt qty 1)}}×{{qty}}{{/if}}</span>
+      <span class="as-sell">{{sell}} gp</span>
+      {{#if @root.isGM}}
+      <a class="as-ctl" data-action="toggleGiven" data-tooltip="Handed out"><i class="fa-regular fa-square"></i></a>
+      <a class="as-ctl" data-action="deleteItem" data-tooltip="Remove from stash"><i class="fa-solid fa-trash"></i></a>
+      {{/if}}
+    </li>
+    {{else}}
+    <li class="as-empty">The stash is empty. Sweep a cleared room, send an encounter's loot, or drop items here.</li>
+    {{/each}}
+
+    {{#if givenCount}}
+    <li class="as-given-toggle"><a data-action="toggleGivenList">{{#if showGiven}}Hide{{else}}Show{{/if}} {{givenCount}} handed out</a></li>
+    {{#each given}}
+    <li class="as-item given" data-item-id="{{id}}">
+      <img src="{{img}}" alt="" data-action="openItem">
+      <div class="as-main"><div class="as-name">{{name}}</div></div>
+      <span class="as-qty">{{#if (gt qty 1)}}×{{qty}}{{/if}}</span>
+      {{#if @root.isGM}}
+      <a class="as-ctl" data-action="toggleGiven" data-tooltip="Put back in the split"><i class="fa-regular fa-square-check"></i></a>
+      {{/if}}
+    </li>
+    {{/each}}
+    {{/if}}
+  </ol>
+
+  <p class="as-hint">Drag an item onto a character sheet to hand it over. Drop items here to add them.</p>
+</div>
