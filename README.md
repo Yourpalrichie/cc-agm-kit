@@ -15,10 +15,26 @@ Create an actor of type **Party** in the Actors sidebar and drag PCs, NPC allies
 - **Rest** (GM/AGM): runs PF1's own rest for the members you pick (HP, spells, daily uses, optional long-term care and
   world-time advance) and posts one summary card. Sanity recovery stays in the sanity tracker.
 - **Group roll** (GM/AGM): pick a skill, save or ability check and an optional DC. Everyone rolls and one chat card
-  shows each result, highest and lowest, and pass/fail. It follows the chat roll mode, so blind GM rolls work.
+  shows each result with its natural d20, highest and lowest, and pass/fail (green only on a pass, red only on a fail). It follows the chat roll mode, so blind GM rolls work.
 - **Move as one token**: drag the party onto a map. **Deploy** (sheet or token HUD) places each member's token around
   it and hides the party token; **Recall** removes those tokens and brings the party token back where the group is.
   Tokens already on the map are left alone. Players own the party by default so they can move its token.
+
+## Party Stash and loot
+
+The loot divider keeps one **Party Stash** actor. **Room cleared** sweeps defeated NPCs' items and coins into it, and
+the divider splits the coins evenly and posts the shares to chat.
+
+- The stash has its own simple sheet: coins on top, one item list (quantity, sell value, where each item came from),
+  tick items as handed out, drag an item onto a character sheet to give it. PF1's loot sheet is in the sheet's menu.
+- With [Monk's Enhanced Journal](https://github.com/ironmonk108/monks-enhanced-journal) installed (13.06 is the last
+  v13 version), encounter entries get a **Send to Party Stash** button beside the coins on the Loot tab. It copies the
+  encounter's items and coins (dice formulas rolled) into the stash.
+
+## Scene defaults
+
+New scenes start with the grid fully visible and token vision on. Imported or duplicated scenes keep their own grid
+opacity but still get token vision. Both are module settings.
 
 ## Install (GM)
 
