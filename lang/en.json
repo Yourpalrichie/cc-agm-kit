@@ -8,11 +8,15 @@
       },
       "sceneDefaults": {
         "name": "New scenes: apply defaults",
-        "hint": "Scenes you create from scratch get the defaults below. Imported or duplicated scenes keep their own settings."
+        "hint": "New scenes get the defaults below. Imported or duplicated scenes keep their own grid opacity."
       },
       "sceneGridAlpha": {
         "name": "New scenes: grid opacity",
         "hint": "Grid line opacity for new scenes, from 0 (hidden) to 1 (fully visible). Foundry's own default is 0.2."
+      },
+      "sceneTokenVision": {
+        "name": "New scenes: token vision on",
+        "hint": "Every new scene, imported ones included, starts with token vision on, so players only see what their tokens see. Existing scenes aren't changed."
       }
     },
     "Controls": {
