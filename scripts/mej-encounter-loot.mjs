@@ -1,4 +1,4 @@
-// Monk's Enhanced Journal bridge: a "Send to Party Stash" button on MEJ encounter entries' Loot tab.
+// Monk's Enhanced Journal bridge: a "Send to Party Stash" button on MEJ encounter entries' Loot tab, beside the coins.
 // Copies the encounter's remaining loot items and coins into the Party Stash, then marks them handed out in MEJ
 // (remaining 0, coins 0), the same way MEJ's own "Assign loot" does. Only runs when MEJ is active.
 import { MODULE_ID } from "./util.mjs";
@@ -71,33 +71,46 @@ export async function sendEncounterLootToStash(page) {
   return { items: itemData.length, coins };
 }
 
+/** Whether an encounter still has items or coins that haven't been handed out. */
+function hasLootLeft(page) {
+  const items = Object.values(page.getFlag(MEJ, "items") || {});
+  if ( items.some((i) => (Number(i.flags?.[MEJ]?.remaining) || 0) > 0) ) return true;
+  const currency = page.getFlag(MEJ, "currency") || {};
+  return DENOMS.some((d) => { const v = currency[d]; return typeof v === "string" ? /d/i.test(v) || Number(v) > 0 : Number(v) > 0; });
+}
+
 /** Render hooks MEJ fires for an encounter page, in its own journal window or as a plain page sheet. */
 export const ENCOUNTER_RENDER_HOOKS = ["renderEnhancedJournal", "renderEncounterSheet", "renderJournalPageSheet"];
 
-/** Add the button next to MEJ's own "Assign loot". */
+/** Add a big "Send to Party Stash" button beside the encounter's coins on the Loot tab. */
 export function onRenderEncounterSheet(app, html) {
   if ( !game.user.isGM ) return;
   const page = app.subsheet?.document ?? app.document;
   if ( !(page instanceof JournalEntryPage) || page.getFlag(MEJ, "type") !== "encounter" ) return;
   const root = html instanceof HTMLElement ? html : (html?.[0] ?? app.element);
-  const group = root?.querySelector(".encounter-items header .button-group");
-  if ( !group || group.querySelector(".agm-to-stash") ) return;
-  const button = document.createElement("a");
-  button.className = "item-control agm-to-stash";
-  button.dataset.tooltip = "Send loot and coins to the Party Stash";
-  button.style.marginRight = "4px";
-  button.innerHTML = '<i class="fa-solid fa-treasure-chest"></i>';
+  const row = root?.querySelector(".currency-group .currency-row");
+  if ( !row || row.querySelector(".agm-to-stash") ) return;
+
+  const left = hasLootLeft(page);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "agm-to-stash";
+  button.disabled = !left;
+  button.dataset.tooltip = left ? "Copy this encounter's remaining items and coins into the Party Stash"
+    : "Everything from this encounter has been handed out";
+  button.innerHTML = left ? '<i class="fa-solid fa-treasure-chest"></i> Send to Party Stash'
+    : '<i class="fa-solid fa-check"></i> Sent to Party Stash';
   button.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
+    button.disabled = true;
     try {
       await sendEncounterLootToStash(page);
     } catch(err) {
       console.error(`${MODULE_ID} | send to Party Stash failed`, err);
       ui.notifications.error("Party Stash: couldn't send the loot. See the console.");
+      button.disabled = false;
     }
   });
-  const assign = group.querySelector(".assign-items");
-  if ( assign ) assign.after(button);
-  else group.prepend(button);
+  row.append(button);
 }

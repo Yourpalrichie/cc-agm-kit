@@ -287,3 +287,8 @@
 .agm-stash .as-empty{opacity:.65;font-style:italic;padding:12px 4px}
 .agm-stash .as-given-toggle{text-align:center;font-size:.85em;padding:4px;opacity:.8}
 .agm-stash .as-hint{margin:0;font-size:.8em;opacity:.65}
+
+/* Monk's Enhanced Journal encounter: Send to Party Stash */
+button.agm-to-stash{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 auto;width:auto;align-self:center;margin:0 6px;white-space:nowrap;padding:6px 12px;font-size:1.15em;font-weight:bold;line-height:1.6;color:#fff;background:#3a7d44;border:1px solid #2a5e32;border-radius:6px;cursor:pointer}
+button.agm-to-stash:hover:not(:disabled){background:#46924f;box-shadow:0 0 6px rgba(70,146,79,.6)}
+button.agm-to-stash:disabled{background:rgba(127,127,127,.35);border-color:transparent;color:inherit;opacity:.7;cursor:default}
