@@ -1,7 +1,8 @@
 // Party Stash sheet: a plain, easy-to-read view of the stash. One item list (name, qty, sell value, where it came
 // from), coins at the top, and the loot divider one click away. PF1's own loot sheet is still available from the header.
 import { MODULE_ID } from "./util.mjs";
-import { LootDividerApp, STASH_SHEET, purse, coinText, physicalItems, playerName, isUnidentified } from "./loot-divider.mjs";
+import { LootDividerApp, STASH_SHEET, purse, coinText, physicalItems, playerName, isUnidentified, handoutTargets, handoutLog,
+  handOutItem, undoHandout, clearHandouts } from "./loot-divider.mjs";
 import { spellToConsumable } from "./spell-consumable.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -21,7 +22,8 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     form: { submitOnChange: true },
     actions: {
       openItem: StashSheet.#onOpenItem,
-      toggleGiven: StashSheet.#onToggleGiven,
+      undoHandout: StashSheet.#onUndoHandout,
+      clearHandouts: StashSheet.#onClearHandouts,
       deleteItem: StashSheet.#onDeleteItem,
       openDivider: StashSheet.#onOpenDivider,
       pf1Sheet: StashSheet.#onPf1Sheet,
@@ -58,12 +60,15 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         img: i.img,
         qty: i.system.quantity ?? 1,
         sell: pf1.utils.limitPrecision(sell, 2),
-        from: src.encounter ?? src.token ?? "",
-        given: !!i.getFlag(MODULE_ID, "given")
+        from: src.encounter ?? src.token ?? ""
       };
     }).sort((a, b) => a.name.localeCompare(b.name));
-    const open = all.filter((i) => !i.given);
-    const given = all.filter((i) => i.given);
+    const open = all;
+    const given = isGM ? handoutLog(stash).map((e) => ({
+      id: e.id, name: e.name, img: e.img, qty: e.qty, to: e.to, from: e.from,
+      when: new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      canUndo: !!e.data
+    })) : [];
     const coins = purse(stash);
     return Object.assign(context, {
       stash,
@@ -74,6 +79,7 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       given: this.#showGiven ? given : [],
       givenCount: given.length,
       showGiven: this.#showGiven,
+      pcs: isGM ? handoutTargets() : [],
       sellTotal: pf1.utils.limitPrecision(open.reduce((n, i) => n + i.sell, 0), 2)
     });
   }
@@ -87,6 +93,20 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const item = this.actor.items.get(row.dataset.itemId);
         if ( item ) ev.dataTransfer.setData("text/plain", JSON.stringify(item.toDragData()));
       });
+    }
+    // Pick a PC to hand an item to: it leaves the stash and goes in the handed-out history.
+    for ( const select of this.element.querySelectorAll("select.as-give") ) {
+      select.addEventListener("change", async (ev) => {
+        ev.stopPropagation(); // not part of the coin form
+        const item = this.actor.items.get(select.closest("[data-item-id]")?.dataset.itemId);
+        const actorId = select.value;
+        select.value = "";
+        if ( item && actorId ) {
+          try { await handOutItem(item, actorId); }
+          catch (err) { ui.notifications.error(`Hand out failed: ${err.message}`); }
+        }
+      });
+      select.addEventListener("mousedown", (ev) => ev.stopPropagation()); // don't start a row drag
     }
   }
 
@@ -128,9 +148,13 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     StashSheet.#item.call(this, target)?.sheet.render(true);
   }
 
-  static async #onToggleGiven(event, target) {
-    const item = StashSheet.#item.call(this, target);
-    if ( item ) await item.setFlag(MODULE_ID, "given", !item.getFlag(MODULE_ID, "given"));
+  static async #onUndoHandout(event, target) {
+    const id = target.closest("[data-handout]")?.dataset.handout;
+    if ( id ) await undoHandout(this.actor, id);
+  }
+
+  static async #onClearHandouts() {
+    await clearHandouts(this.actor);
   }
 
   static async #onDeleteItem(event, target) {

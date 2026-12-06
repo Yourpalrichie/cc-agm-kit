@@ -173,6 +173,135 @@ export async function unmarkLooted(tokenDoc) {
   if ( tokenDoc.actorLink ) await tokenDoc.actor?.unsetFlag(MODULE_ID, "looted");
 }
 
+/* ---------------------------------------- */
+/*  Handing out and clearing                */
+/* ---------------------------------------- */
+
+const HANDOUTS = "handouts";
+
+/**
+ * PCs an item can be handed to: members of any Party actor, plus player-owned characters. If neither exists yet,
+ * every character actor.
+ */
+export function handoutTargets() {
+  const found = new Map();
+  for ( const party of game.actors.filter((a) => a.type === `${MODULE_ID}.party`) ) {
+    for ( const id of party.system.members ?? [] ) {
+      const a = game.actors.get(id);
+      if ( a ) found.set(a.id, a);
+    }
+  }
+  for ( const a of game.actors ) if ( a.type === "character" && a.hasPlayerOwner ) found.set(a.id, a);
+  if ( !found.size ) for ( const a of game.actors ) if ( a.type === "character" ) found.set(a.id, a);
+  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ id: a.id, name: a.name }));
+}
+
+/** The stash's handed-out history, newest first. Each entry keeps the item's data so it can be put back. */
+export function handoutLog(stash) {
+  const log = stash?.getFlag(MODULE_ID, HANDOUTS);
+  return Array.isArray(log) ? [...log].sort((a, b) => b.at - a.at) : [];
+}
+
+async function pushHandouts(stash, entries) {
+  const log = stash.getFlag(MODULE_ID, HANDOUTS);
+  await stash.setFlag(MODULE_ID, HANDOUTS, [...(Array.isArray(log) ? log : []), ...entries]);
+}
+
+function handoutEntry(item, qty, to) {
+  const data = item.toObject();
+  delete data._id;
+  data.system.quantity = qty;
+  if ( data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].given;
+  const src = item.getFlag(MODULE_ID, "lootSource") ?? {};
+  return {
+    id: foundry.utils.randomID(), name: item.name, img: item.img, qty,
+    to: to?.name ?? "unknown", toId: to?.id ?? null, at: Date.now(),
+    from: src.encounter ?? src.token ?? "", data
+  };
+}
+
+/**
+ * Hand an item (or part of a stack) to a PC: it leaves the stash and goes in the history under that PC's name.
+ * Players keep their own sheets in PathCompanion or Fight Club, so nothing is added to the PC's Foundry sheet.
+ * Asks how many when the item is a stack.
+ * @returns {Promise<boolean>} whether anything was handed out
+ */
+export async function handOutItem(item, actorId) {
+  if ( !game.user.isGM ) throw new Error("GM only");
+  const stash = item?.parent;
+  const to = game.actors.get(actorId);
+  if ( !stash || !to ) return false;
+  const have = item.system.quantity ?? 1;
+  let qty = have;
+  if ( have > 1 ) {
+    const esc = foundry.utils.escapeHTML;
+    qty = await DialogV2.prompt({
+      window: { title: "Hand out" },
+      content: `<p>How many <strong>${esc(item.name)}</strong> go to <strong>${esc(to.name)}</strong>?</p>`
+        + `<input type="number" name="qty" value="${have}" min="1" max="${have}" step="1" autofocus>`,
+      ok: { label: "Hand out", callback: (event, button) => Number(button.form.elements.qty.value) },
+      rejectClose: false
+    });
+    qty = Math.clamp(Math.floor(Number(qty) || 0), 0, have);
+    if ( !qty ) return false;
+  }
+  await pushHandouts(stash, [handoutEntry(item, qty, to)]);
+  if ( qty >= have ) await item.delete();
+  else await item.update({ "system.quantity": have - qty });
+  return true;
+}
+
+/** Put a handed-out item back in the stash and drop it from the history. */
+export async function undoHandout(stash, entryId) {
+  const log = stash?.getFlag(MODULE_ID, HANDOUTS);
+  const entry = Array.isArray(log) && log.find((e) => e.id === entryId);
+  if ( !entry ) return;
+  if ( entry.data ) await stash.createEmbeddedDocuments("Item", [entry.data]);
+  await stash.setFlag(MODULE_ID, HANDOUTS, log.filter((e) => e.id !== entryId));
+}
+
+/** Empty the handed-out history (asks first). */
+export async function clearHandouts(stash) {
+  const n = handoutLog(stash).length;
+  if ( !n ) return;
+  const ok = await DialogV2.confirm({
+    window: { title: "Clear handed-out history" },
+    content: `<p>Clear all ${n} handed-out record(s)? The items stay with the players; only the history goes.</p>`
+  });
+  if ( ok ) await stash.setFlag(MODULE_ID, HANDOUTS, []);
+}
+
+/** Empty the stash: delete every item and set coins to 0 (asks first). The handed-out history is kept. */
+export async function clearStash(stash) {
+  if ( !stash ) return;
+  const items = physicalItems(stash);
+  const coins = purse(stash);
+  if ( !items.length && !coinsInCopper(coins) ) return ui.notifications.info("The Party Stash is already empty.");
+  const ok = await DialogV2.confirm({
+    window: { title: "Clear the Party Stash" },
+    content: `<p>Empty the Party Stash for a fresh start?</p><p>This deletes <strong>${items.length} item(s)</strong>`
+      + ` and <strong>${coinText(coins)}</strong>. The handed-out history is kept.</p>`
+  });
+  if ( !ok ) return;
+  if ( items.length ) await stash.deleteEmbeddedDocuments("Item", items.map((i) => i.id));
+  await stash.update({ "system.currency": Object.fromEntries(DENOMS.map((d) => [d, 0])) });
+  ui.notifications.info("Party Stash cleared.");
+}
+
+/**
+ * Once per world (0.7.0): items ticked "handed out" under the old checkbox move into the history, owner unknown,
+ * and leave the stash. Their data is kept, so Put back still works.
+ */
+export async function migrateGivenItems(stash) {
+  if ( !game.user.isGM || !stash || stash.getFlag(MODULE_ID, "givenMigrated") ) return;
+  const given = stash.items.filter((i) => i.getFlag(MODULE_ID, "given"));
+  if ( given.length ) {
+    await pushHandouts(stash, given.map((i) => handoutEntry(i, i.system.quantity ?? 1, null)));
+    await stash.deleteEmbeddedDocuments("Item", given.map((i) => i.id));
+  }
+  await stash.setFlag(MODULE_ID, "givenMigrated", true);
+}
+
 /**
  * The coin split: each share and what can't be divided (stays in the stash).
  * Splits down through gp, sp and cp, so only a few copper are ever left over.
@@ -203,7 +332,7 @@ export class LootDividerApp extends HandlebarsApplicationMixin(ApplicationV2) {
       createStash: LootDividerApp.#onCreateStash,
       openStash: LootDividerApp.#onOpenStash,
       addCoins: LootDividerApp.#onAddCoins,
-      toggleGiven: LootDividerApp.#onToggleGiven,
+      clearStash: LootDividerApp.#onClearStash,
       openItem: LootDividerApp.#onOpenItem,
       postShares: LootDividerApp.#onPostShares,
       payOut: LootDividerApp.#onPayOut,
@@ -247,19 +376,19 @@ export class LootDividerApp extends HandlebarsApplicationMixin(ApplicationV2) {
         id: i.id, name: i.name, img: i.img, qty: i.system.quantity ?? 1,
         unidName: playerName(i) === i.name ? null : playerName(i),
         sell: pf1.utils.limitPrecision(sell, 2),
-        given: !!i.getFlag(MODULE_ID, "given"),
         from: i.getFlag(MODULE_ID, "lootSource")?.token ?? ""
       };
-    }).sort((a, b) => (a.given - b.given) || a.name.localeCompare(b.name)) : [];
-    const open = items.filter((i) => !i.given);
+    }).sort((a, b) => a.name.localeCompare(b.name)) : [];
     const split = computeSplit(stash, this.partySize);
     const selected = canvas.tokens?.controlled.filter((t) => lootable(t.document)).length ?? 0;
     return {
       scene: canvas.scene?.name ?? null,
       room, selected, stash: stash ? { id: stash.id, name: stash.name } : null,
       coins: coinText(split.coins),
-      items, itemsSell: pf1.utils.limitPrecision(open.reduce((n, i) => n + i.sell, 0), 2),
-      openCount: open.length,
+      items, itemsSell: pf1.utils.limitPrecision(items.reduce((n, i) => n + i.sell, 0), 2),
+      openCount: items.length,
+      pcs: handoutTargets(),
+      handedOut: handoutLog(stash).length,
       partySize: this.partySize,
       share: coinText(split.share), leftover: split.leftoverCp ? coinText(split.leftover) : "",
       canPay: split.shareCp > 0, busy: this.#busy
@@ -277,6 +406,15 @@ export class LootDividerApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const drop = el.querySelector(".ld-drop");
     drop?.addEventListener("dragover", (ev) => ev.preventDefault());
     drop?.addEventListener("drop", (ev) => this.#onDrop(ev));
+    // Pick a PC to hand an item to: it leaves the stash and goes in the handed-out history.
+    for ( const select of el.querySelectorAll("select.ld-give") ) {
+      select.addEventListener("change", async () => {
+        const item = getStash()?.items.get(select.closest("[data-item]")?.dataset.item);
+        const actorId = select.value;
+        select.value = "";
+        if ( item && actorId ) await this.#run(() => handOutItem(item, actorId));
+      });
+    }
   }
 
   _onFirstRender() {
@@ -362,10 +500,8 @@ export class LootDividerApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  /** Mark an item as handed out (or back). It stays in the stash; it just leaves the split. */
-  static async #onToggleGiven(event, target) {
-    const item = getStash()?.items.get(target.closest("[data-item]")?.dataset.item);
-    if ( item ) await item.setFlag(MODULE_ID, "given", !item.getFlag(MODULE_ID, "given"));
+  static async #onClearStash() {
+    await this.#run(() => clearStash(getStash()));
   }
 
   static #onOpenItem(event, target) {
@@ -386,7 +522,7 @@ export class LootDividerApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const esc = foundry.utils.escapeHTML;
     // One line per item name and unit value, so three swept longswords read "Longsword ×3".
     const lines = new Map();
-    for ( const i of physicalItems(stash).filter((i) => !i.getFlag(MODULE_ID, "given")) ) {
+    for ( const i of physicalItems(stash) ) {
       const unid = isUnidentified(i);
       // Unidentified items show players their unidentified name and price, so chat doesn't give away what they are.
       const opts = { sellValue: mult, recursive: true, forceUnidentified: unid };

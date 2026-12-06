@@ -31,7 +31,10 @@
       <span class="as-qty">{{#if (gt qty 1)}}×{{qty}}{{/if}}</span>
       <span class="as-sell">{{sell}} gp</span>
       {{#if @root.isGM}}
-      <a class="as-ctl" data-action="toggleGiven" data-tooltip="Handed out"><i class="fa-regular fa-square"></i></a>
+      <select class="as-give" data-tooltip="Hand out to a PC: it leaves the stash and goes in the handed-out history">
+        <option value="">Give to…</option>
+        {{#each @root.pcs}}<option value="{{id}}">{{name}}</option>{{/each}}
+      </select>
       <a class="as-ctl" data-action="deleteItem" data-tooltip="Remove from stash"><i class="fa-solid fa-trash"></i></a>
       {{/if}}
     </li>
@@ -40,19 +43,22 @@
     {{/each}}
 
     {{#if givenCount}}
-    <li class="as-given-toggle"><a data-action="toggleGivenList">{{#if showGiven}}Hide{{else}}Show{{/if}} {{givenCount}} handed out</a></li>
+    <li class="as-given-toggle">
+      <a data-action="toggleGivenList">{{#if showGiven}}Hide{{else}}Show{{/if}} handed-out history ({{givenCount}})</a>
+      {{#if showGiven}}<a class="as-clear" data-action="clearHandouts" data-tooltip="Delete the whole handed-out history"><i class="fa-solid fa-eraser"></i> Clear history</a>{{/if}}
+    </li>
     {{#each given}}
-    <li class="as-item given" data-item-id="{{id}}">
-      <img src="{{img}}" alt="" data-action="openItem">
-      <div class="as-main"><div class="as-name">{{name}}</div></div>
-      <span class="as-qty">{{#if (gt qty 1)}}×{{qty}}{{/if}}</span>
-      {{#if @root.isGM}}
-      <a class="as-ctl" data-action="toggleGiven" data-tooltip="Put back in the split"><i class="fa-regular fa-square-check"></i></a>
-      {{/if}}
+    <li class="as-item given" data-handout="{{id}}">
+      <img src="{{img}}" alt="">
+      <div class="as-main">
+        <div class="as-name">{{name}}{{#if (gt qty 1)}} ×{{qty}}{{/if}}</div>
+        <div class="as-sub">to <strong>{{to}}</strong> · {{when}}{{#if from}} · from {{from}}{{/if}}</div>
+      </div>
+      {{#if canUndo}}<a class="as-ctl" data-action="undoHandout" data-tooltip="Put back in the stash"><i class="fa-solid fa-rotate-left"></i></a>{{/if}}
     </li>
     {{/each}}
     {{/if}}
   </ol>
 
-  <p class="as-hint">Drag an item onto a character sheet to hand it over. Drop items or spells here to add them.</p>
+  <p class="as-hint">Pick a PC under Give to… to hand an item out, or drag it onto a character sheet. Drop items or spells here to add them.</p>
 </div>

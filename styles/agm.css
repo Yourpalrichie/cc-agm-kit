@@ -142,8 +142,7 @@
 .agm-ld .ld-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .agm-ld .ld-drop { min-height: 60px; border: 1px dashed rgba(127,127,127,.45); border-radius: 5px; padding: 3px; }
 .agm-ld .ld-row { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border: 1px solid rgba(127,127,127,.3); border-radius: 5px; }
-.agm-ld .ld-row.given { opacity: .5; }
-.agm-ld .ld-row.given .ld-name { text-decoration: line-through; }
+.agm-ld .ld-give { flex: none; width: 7.5em; height: 24px; font-size: .85em; }
 .agm-ld .ld-row > img { width: 28px; height: 28px; object-fit: contain; border: none; flex: none; cursor: pointer; }
 .agm-ld .ld-main { flex: 1; min-width: 0; }
 .agm-ld .ld-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -282,8 +281,10 @@
 .agm-stash .as-sell{flex:none;min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums}
 .agm-stash .as-ctl{flex:none;opacity:.55}
 .agm-stash .as-ctl:hover{opacity:1}
-.agm-stash .as-item.given{opacity:.5}
-.agm-stash .as-item.given .as-name{text-decoration:line-through}
+.agm-stash .as-item.given{opacity:.85;cursor:default;background:rgba(127,127,127,.04)}
+.agm-stash .as-give{flex:none;width:8.5em;height:26px;font-size:.85em}
+.agm-stash .as-given-toggle{display:flex;justify-content:center;gap:14px}
+.agm-stash .as-clear{opacity:.8}
 .agm-stash .as-empty{opacity:.65;font-style:italic;padding:12px 4px}
 .agm-stash .as-given-toggle{text-align:center;font-size:.85em;padding:4px;opacity:.8}
 .agm-stash .as-hint{margin:0;font-size:.8em;opacity:.65}

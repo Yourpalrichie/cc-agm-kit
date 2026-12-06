@@ -26,15 +26,18 @@ The loot divider keeps one **Party Stash** actor. **Room cleared** sweeps defeat
 the divider splits the coins evenly and posts the shares to chat.
 
 - The stash has its own simple sheet: coins on top, one item list (quantity, sell value, where each item came from),
-  tick items as handed out, drag an item onto a character sheet to give it. PF1's loot sheet is in the sheet's menu.
+  and a **Give to…** list on each item: pick a PC and the item (or some of a stack) leaves the stash and goes in the
+  handed-out history under that PC's name, with **Put back** and **Clear history**. PF1's loot sheet is in the menu.
+- The loot divider has the same **Give to…** list, and a **Clear the stash** button (eraser) that deletes every item
+  and coin in the stash for a fresh start.
 - With [Monk's Enhanced Journal](https://github.com/ironmonk108/monks-enhanced-journal) installed (13.06 is the last
   v13 version), encounter entries get a **Send to Party Stash** button beside the coins on the Loot tab. It copies the
   encounter's items and coins (dice formulas rolled) into the stash.
 
 ## Scene defaults
 
-New scenes start with the grid fully visible and token vision on. Imported or duplicated scenes keep their own grid
-opacity but still get token vision. Both are module settings.
+New scenes start with the grid fully visible and token vision off (players see the whole map). Imported or duplicated
+scenes keep their own grid opacity but still get the token vision setting. Both are module settings.
 
 ## Install (GM)
 

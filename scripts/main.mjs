@@ -5,7 +5,8 @@ import { HauntPanel } from "./haunt-panel.mjs";
 import { NewHauntApp, parseHauntStatBlock } from "./haunt-new.mjs";
 import { QuickHPApp } from "./quick-hp.mjs";
 import { EncounterSpawnerApp, spawnEncounter } from "./encounter-spawner.mjs";
-import { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit } from "./loot-divider.mjs";
+import { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit,
+  migrateGivenItems } from "./loot-divider.mjs";
 import { openSnapshotImport, importSnapshot, listSnapshots } from "./snapshot-import.mjs";
 import { SanityTrackerApp, syncBuffs, stats, getData, checkOnsets } from "./sanity/tracker.mjs";
 import { PARTY_TYPE, PartyData, allParties, onPreCreateActor } from "./party/data.mjs";
@@ -205,6 +206,7 @@ Hooks.once("ready", () => {
 
 /* Party Stash: switch an existing stash to the simple sheet once. */
 Hooks.once("ready", () => migrateStashSheet(getStash()).catch((err) => console.error(`${MODULE_ID} | stash sheet switch failed`, err)));
+Hooks.once("ready", () => migrateGivenItems(getStash()).catch((err) => console.error(`${MODULE_ID} | handed-out history move failed`, err)));
 
 /* Party actor */
 Hooks.on("preCreateActor", onPreCreateActor);

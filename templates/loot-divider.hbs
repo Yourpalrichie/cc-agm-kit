@@ -25,7 +25,10 @@
 
   <section class="ld-stash">
     <h4>Party Stash
-      {{#if stash}}<a class="ld-right" data-action="openStash" data-tooltip="Open the stash sheet"><i class="fa-solid fa-up-right-from-square"></i></a>{{/if}}
+      {{#if stash}}
+      <a class="ld-right" data-action="clearStash" data-tooltip="Clear the stash: delete all items and coins for a fresh start"><i class="fa-solid fa-eraser"></i></a>
+      <a data-action="openStash" data-tooltip="Open the stash sheet{{#if handedOut}} ({{handedOut}} handed out){{/if}}"><i class="fa-solid fa-up-right-from-square"></i></a>
+      {{/if}}
     </h4>
     {{#if stash}}
     <p class="ld-coins"><i class="fa-solid fa-coins"></i> {{coins}}</p>
@@ -39,14 +42,17 @@
     </div>
     <ul class="ld-list ld-drop">
       {{#each items}}
-      <li class="ld-row{{#if given}} given{{/if}}" data-item="{{id}}">
-        <a class="ld-check" data-action="toggleGiven" data-tooltip="{{#if given}}Handed out: click to put back in the split{{else}}Click when handed out to a player{{/if}}"><i class="fa-regular {{#if given}}fa-square-check{{else}}fa-square{{/if}}"></i></a>
+      <li class="ld-row" data-item="{{id}}">
         <img src="{{img}}" alt="" data-action="openItem">
         <div class="ld-main">
           <div class="ld-name">{{name}}{{#if (gt qty 1)}} ×{{qty}}{{/if}}</div>
           <div class="ld-sub">{{#if unidName}}Players see: {{unidName}} · {{/if}}{{#if from}}from {{from}}{{/if}}</div>
         </div>
         <div class="ld-sell">{{sell}} gp</div>
+        <select class="ld-give" data-tooltip="Hand out to a PC: it leaves the stash">
+          <option value="">Give to…</option>
+          {{#each @root.pcs}}<option value="{{id}}">{{name}}</option>{{/each}}
+        </select>
       </li>
       {{else}}
       <li class="ld-empty">No items yet. Drag items here to add them.</li>

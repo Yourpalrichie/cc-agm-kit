@@ -14,9 +14,9 @@
         "name": "New scenes: grid opacity",
         "hint": "Grid line opacity for new scenes, from 0 (hidden) to 1 (fully visible). Foundry's own default is 0.2."
       },
-      "sceneTokenVision": {
+      "newSceneTokenVision": {
         "name": "New scenes: token vision on",
-        "hint": "Every new scene, imported ones included, starts with token vision on, so players only see what their tokens see. Existing scenes aren't changed."
+        "hint": "Ticked: every new scene, imported ones included, starts with token vision on, so players only see what their tokens see. Unticked (the default): new scenes start with token vision off, so players see the whole map. Existing scenes aren't changed."
       }
     },
     "Controls": {
