@@ -2,6 +2,7 @@
 // from), coins at the top, and the loot divider one click away. PF1's own loot sheet is still available from the header.
 import { MODULE_ID } from "./util.mjs";
 import { LootDividerApp, STASH_SHEET, purse, coinText, physicalItems, playerName, isUnidentified } from "./loot-divider.mjs";
+import { spellToConsumable } from "./spell-consumable.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -100,10 +101,19 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return data;
   }
 
-  /** Dropping an item in copies it into the stash (the default actor-sheet behavior), marked as added by hand. */
+  /**
+   * Dropping an item in copies it into the stash (the default actor-sheet behavior), marked as added by hand.
+   * A dropped spell asks for a potion, scroll or wand first, like a character sheet does.
+   */
   async _onDropItem(event, item) {
-    if ( !this.actor.isOwner || !item?.isPhysical || item.parent === this.actor ) return null;
-    const data = item.toObject();
+    if ( !this.actor.isOwner || !item || item.parent === this.actor ) return null;
+    let data;
+    if ( item.type === "spell" ) {
+      data = await spellToConsumable(item);
+      if ( !data ) return null;
+    } else if ( item.isPhysical ) {
+      data = item.toObject();
+    } else return null;
     delete data._id;
     data.system.equipped = false;
     foundry.utils.setProperty(data, `flags.${MODULE_ID}.lootSource`, { token: "added by hand", at: Date.now() });

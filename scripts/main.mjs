@@ -16,6 +16,7 @@ import { restParty, restPartyDialog } from "./party/rest.mjs";
 import { registerSceneDefaultSettings, onPreCreateScene } from "./scene-defaults.mjs";
 import { registerStashSheet, migrateStashSheet } from "./stash-sheet.mjs";
 import { ENCOUNTER_RENDER_HOOKS, onRenderEncounterSheet, sendEncounterLootToStash } from "./mej-encounter-loot.mjs";
+import { patchMejAddItem, spellToConsumable } from "./spell-consumable.mjs";
 
 Hooks.once("init", () => {
   CONFIG.RegionBehavior.dataModels[HAUNT_TYPE] = HauntBehaviorType;
@@ -78,7 +79,7 @@ Hooks.once("init", () => {
     openEncounterSpawner: () => EncounterSpawnerApp.open(),
     spawnEncounter,
     openLootDivider: () => LootDividerApp.open(),
-    loot: { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit, sendEncounterLootToStash },
+    loot: { LootDividerApp, getStash, ensureStash, roomLoot, sweepTokens, unmarkLooted, computeSplit, sendEncounterLootToStash, spellToConsumable },
     sanity: { SanityTrackerApp, syncBuffs, stats, getData },
     openSnapshotImport, snapshots: { importSnapshot, listSnapshots },
     party: { PARTY_TYPE, allParties, groupRoll, rollChoices, deployParty, recallParty, restParty, restPartyDialog }
@@ -196,6 +197,11 @@ Hooks.on("preCreateScene", onPreCreateScene);
 
 /* Monk's Enhanced Journal encounters: Send to Party Stash (does nothing unless an MEJ encounter page renders). */
 for ( const hook of ENCOUNTER_RENDER_HOOKS ) Hooks.on(hook, onRenderEncounterSheet);
+
+/* Monk's Enhanced Journal item lists: a dropped spell becomes a potion, scroll or wand. */
+Hooks.once("ready", () => {
+  try { patchMejAddItem(); } catch(err) { console.error(`${MODULE_ID} | spell drop patch for Monk's Enhanced Journal failed`, err); }
+});
 
 /* Party Stash: switch an existing stash to the simple sheet once. */
 Hooks.once("ready", () => migrateStashSheet(getStash()).catch((err) => console.error(`${MODULE_ID} | stash sheet switch failed`, err)));
