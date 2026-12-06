@@ -180,8 +180,18 @@ export async function unmarkLooted(tokenDoc) {
 const HANDOUTS = "handouts";
 
 /**
+ * A spiritualist's phantom (Hama's phantoms are character actors): flagged by our phantom import, or built with
+ * PF1's Phantom class or race template. Phantoms don't get loot.
+ */
+export function isPhantom(actor) {
+  if ( actor.flags?.["claude-phantom"] ) return true;
+  return actor.items.some((i) => (i.type === "class" && /^phantom$/i.test(i.name.trim()))
+    || (i.type === "race" && /phantom/i.test(i.name)));
+}
+
+/**
  * PCs an item can be handed to: members of any Party actor, plus player-owned characters. If neither exists yet,
- * every character actor.
+ * every character actor. Phantoms are left out.
  */
 export function handoutTargets() {
   const found = new Map();
@@ -193,6 +203,7 @@ export function handoutTargets() {
   }
   for ( const a of game.actors ) if ( a.type === "character" && a.hasPlayerOwner ) found.set(a.id, a);
   if ( !found.size ) for ( const a of game.actors ) if ( a.type === "character" ) found.set(a.id, a);
+  for ( const [id, a] of found ) if ( isPhantom(a) ) found.delete(id);
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ id: a.id, name: a.name }));
 }
 
@@ -258,6 +269,67 @@ export async function undoHandout(stash, entryId) {
   if ( !entry ) return;
   if ( entry.data ) await stash.createEmbeddedDocuments("Item", [entry.data]);
   await stash.setFlag(MODULE_ID, HANDOUTS, log.filter((e) => e.id !== entryId));
+}
+
+/** The Party Stash's Sell button always splits this many ways: the table has 5 PCs. */
+export const SELL_SHARES = 5;
+
+/** Gold pieces from copper, as "41.16" (or "41" when even). */
+function gold(cp) {
+  return (cp / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+/**
+ * What Sell would do: every item at its sell value plus the stash's coins, split SELL_SHARES ways.
+ * Each share is whole copper; the few copper that won't divide stay in the stash.
+ */
+export function sellPreview(stash) {
+  const mult = stash.getFlag("pf1", "sellMultiplier") || 0.5;
+  const items = physicalItems(stash);
+  const itemCp = items.reduce((n, i) => n + Math.round(i.getValue({ sellValue: mult, recursive: true }) * 100), 0);
+  const coinCp = coinsInCopper(purse(stash));
+  const total = itemCp + coinCp;
+  const share = Math.floor(total / SELL_SHARES);
+  const leftover = total - (share * SELL_SHARES);
+  const split = (cp) => ({ pp: 0, gp: 0, sp: 0, cp: 0, ...pf1.utils.currency.split(cp, { pad: false }) });
+  return { items, itemCp, coinCp, total, share, leftover, shareCoins: split(share), leftoverCoins: split(leftover) };
+}
+
+/**
+ * Sell: sell every item in the stash and split the money plus the stash's loose coins 5 ways (asks first).
+ * Sold items leave the stash and go in the handed-out history as "sold"; the stash keeps only what won't divide.
+ * Posts "X gold per player" to chat.
+ */
+export async function sellAll(stash) {
+  if ( !game.user.isGM ) throw new Error("GM only");
+  if ( !stash ) return;
+  const p = sellPreview(stash);
+  if ( !p.share ) return ui.notifications.warn("Nothing to sell: the stash has no items or coins.");
+  const ok = await DialogV2.confirm({
+    window: { title: "Sell and split" },
+    content: `<p>Sell <strong>${p.items.length} item(s)</strong> for ${gold(p.itemCp)} gp, add the stash's `
+      + `${gold(p.coinCp)} gp in coins, and split ${gold(p.total)} gp ${SELL_SHARES} ways?</p>`
+      + `<p><strong>${gold(p.share)} gold per player.</strong></p>`
+      + `<p>The items leave the stash (listed as sold in the handed-out history)`
+      + `${p.leftover ? ` and ${coinText(p.leftoverCoins)} that won't divide stays in it` : ""}.</p>`
+  });
+  if ( !ok ) return;
+  if ( p.items.length ) {
+    const entries = p.items.map((i) => ({ ...handoutEntry(i, i.system.quantity ?? 1, { name: "sold", id: null }), sold: true }));
+    for ( const e of entries ) delete e.data;
+    await pushHandouts(stash, entries);
+    await stash.deleteEmbeddedDocuments("Item", p.items.map((i) => i.id));
+  }
+  await stash.update({ "system.currency": p.leftoverCoins });
+  const exact = coinText(p.shareCoins);
+  const content = `<div class="agm-loot-card">
+    <h3><i class="fa-solid fa-coins"></i> Loot sold</h3>
+    <p class="agm-sell-share"><strong>${gold(p.share)} gold per player</strong>${p.share % 100 ? ` (${exact})` : ""}</p>
+    <p class="ld-sub">${p.items.length} item(s) sold for ${gold(p.itemCp)} gp, plus ${gold(p.coinCp)} gp in coins:
+      ${gold(p.total)} gp split ${SELL_SHARES} ways. Copy your share into PathCompanion or Fight Club.</p>
+  </div>`;
+  await ChatMessage.implementation.create({ content, speaker: { alias: "Party Stash" } });
+  ui.notifications.info(`Party Stash sold: ${gold(p.share)} gold per player.`);
 }
 
 /** Empty the handed-out history (asks first). */

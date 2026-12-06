@@ -1,8 +1,8 @@
 // Party Stash sheet: a plain, easy-to-read view of the stash. One item list (name, qty, sell value, where it came
 // from), coins at the top, and the loot divider one click away. PF1's own loot sheet is still available from the header.
 import { MODULE_ID } from "./util.mjs";
-import { LootDividerApp, STASH_SHEET, purse, coinText, physicalItems, playerName, isUnidentified, handoutTargets, handoutLog,
-  handOutItem, undoHandout, clearHandouts } from "./loot-divider.mjs";
+import { STASH_SHEET, purse, coinText, physicalItems, playerName, isUnidentified, handoutTargets, handoutLog,
+  handOutItem, undoHandout, clearHandouts, sellAll, sellPreview, SELL_SHARES } from "./loot-divider.mjs";
 import { spellToConsumable } from "./spell-consumable.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -25,7 +25,7 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       undoHandout: StashSheet.#onUndoHandout,
       clearHandouts: StashSheet.#onClearHandouts,
       deleteItem: StashSheet.#onDeleteItem,
-      openDivider: StashSheet.#onOpenDivider,
+      sell: StashSheet.#onSell,
       pf1Sheet: StashSheet.#onPf1Sheet,
       toggleGivenList: StashSheet.#onToggleGivenList
     }
@@ -67,7 +67,8 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const given = isGM ? handoutLog(stash).map((e) => ({
       id: e.id, name: e.name, img: e.img, qty: e.qty, to: e.to, from: e.from,
       when: new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      canUndo: !!e.data
+      canUndo: !!e.data,
+      sold: !!e.sold
     })) : [];
     const coins = purse(stash);
     return Object.assign(context, {
@@ -79,6 +80,8 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       given: this.#showGiven ? given : [],
       givenCount: given.length,
       showGiven: this.#showGiven,
+      sellShare: isGM ? sellPreview(stash).share / 100 : 0,
+      sellShares: SELL_SHARES,
       pcs: isGM ? handoutTargets() : [],
       sellTotal: pf1.utils.limitPrecision(open.reduce((n, i) => n + i.sell, 0), 2)
     });
@@ -172,8 +175,9 @@ export class StashSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this.render();
   }
 
-  static #onOpenDivider() {
-    LootDividerApp.open();
+  static async #onSell() {
+    try { await sellAll(this.actor); }
+    catch (err) { ui.notifications.error(`Sell failed: ${err.message}`); }
   }
 
   /** PF1's own loot sheet, opened once without changing the stash's chosen sheet. */

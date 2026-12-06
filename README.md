@@ -28,6 +28,9 @@ the divider splits the coins evenly and posts the shares to chat.
 - The stash has its own simple sheet: coins on top, one item list (quantity, sell value, where each item came from),
   and a **Give to…** list on each item: pick a PC and the item (or some of a stack) leaves the stash and goes in the
   handed-out history under that PC's name, with **Put back** and **Clear history**. PF1's loot sheet is in the menu.
+- **Sell** (stash sheet) sells every item at its sell value, adds the stash's loose coins and splits the total 5 ways
+  (the table's 5 PCs). It posts "X gold per player" to chat; sold items are listed as sold in the history, and only
+  the few copper that won't divide stay in the stash. Spiritualist phantoms are left out of **Give to…**.
 - The loot divider has the same **Give to…** list, and a **Clear the stash** button (eraser) that deletes every item
   and coin in the stash for a fresh start.
 - With [Monk's Enhanced Journal](https://github.com/ironmonk108/monks-enhanced-journal) installed (13.06 is the last

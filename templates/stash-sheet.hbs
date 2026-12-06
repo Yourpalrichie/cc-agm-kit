@@ -17,7 +17,7 @@
 
   <div class="as-bar">
     <span>{{items.length}} item{{#unless (eq items.length 1)}}s{{/unless}} · worth {{sellTotal}} gp if sold</span>
-    {{#if isGM}}<button type="button" data-action="openDivider" data-tooltip="Split the coins and post shares to chat"><i class="fa-solid fa-scale-balanced"></i> Split</button>{{/if}}
+    {{#if isGM}}<button type="button" data-action="sell" {{#unless sellShare}}disabled{{/unless}} data-tooltip="Sell every item, add the coins, split it all {{sellShares}} ways ({{sellShare}} gp each) and post it to chat"><i class="fa-solid fa-coins"></i> Sell</button>{{/if}}
   </div>
 
   <ol class="as-items">
@@ -52,7 +52,7 @@
       <img src="{{img}}" alt="">
       <div class="as-main">
         <div class="as-name">{{name}}{{#if (gt qty 1)}} ×{{qty}}{{/if}}</div>
-        <div class="as-sub">to <strong>{{to}}</strong> · {{when}}{{#if from}} · from {{from}}{{/if}}</div>
+        <div class="as-sub">{{#if sold}}<strong>sold</strong>{{else}}to <strong>{{to}}</strong>{{/if}} · {{when}}{{#if from}} · from {{from}}{{/if}}</div>
       </div>
       {{#if canUndo}}<a class="as-ctl" data-action="undoHandout" data-tooltip="Put back in the stash"><i class="fa-solid fa-rotate-left"></i></a>{{/if}}
     </li>
